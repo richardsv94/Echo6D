@@ -1,0 +1,20 @@
+{
+  "_uitleg": "Elk silhouet: 14 waarden van ONDER naar BOVEN, in mm vanaf de draaias. 'links' = hoe ver de rand links van de as uitsteekt, 'rechts' idem rechts. Minimaal 58 mm (de kern), maximaal ~130 mm. 3 silhouetten worden exact gehaald; bij 4 ontstaan kleine afwijkingen (zie rapport).",
+  "silhouetten": [
+    {
+      "naam": "vaas",
+      "links":  [78, 92, 106, 114, 112, 104, 92, 80, 70, 63, 62, 66, 74, 84],
+      "rechts": [78, 92, 106, 114, 112, 104, 92, 80, 70, 63, 62, 66, 74, 84]
+    },
+    {
+      "naam": "gezicht",
+      "links":  [64, 64, 68, 78, 88, 96, 100, 102, 104, 104, 102, 98, 92, 82],
+      "rechts": [64, 64, 66, 96, 104, 92, 102, 112, 128, 108, 96, 104, 100, 86]
+    },
+    {
+      "naam": "golf",
+      "links":  [92, 105, 115, 119, 118, 110, 99, 85, 74, 66, 65, 69, 79, 92],
+      "rechts": [92, 79, 69, 65, 66, 74, 85, 99, 110, 118, 119, 115, 105, 92]
+    }
+  ]
+}
