@@ -133,7 +133,12 @@ static void gaNaarVorm(int i) {
 }
 
 static void gaNaarChaos() {
-  int32_t doel = minStap() + (int32_t)(random(0, 10000) / 10000.0 * (maxStap() - minStap()));
+  // willekeurige stand, maar minstens 3 asomwentelingen van hier (anders weinig chaos)
+  int32_t nu = motor->getCurrentPosition();
+  int32_t doel = nu;
+  for (int poging = 0; poging < 20 && labs(doel - nu) < psiNaarStap(3.0); poging++) {
+    doel = minStap() + (int32_t)(random(0, 10000) / 10000.0 * (maxStap() - minStap()));
+  }
   huidigeVorm = -1;
   volgendeVorm = -1;
   beweegNaar(doel, snelheidRpm);
@@ -306,7 +311,8 @@ static void regel() {
       if (showAan) {
         int v;
         do { v = random(0, AANTAL_VORMEN); } while (AANTAL_VORMEN > 1 && v == huidigeVorm);
-        if (random(0, 100) < CHAOS_KANS) {
+        // Bij één vorm (of dezelfde als nu) altijd via de chaos, anders gebeurt er niets.
+        if (random(0, 100) < CHAOS_KANS || v == huidigeVorm) {
           gaNaarChaos();
           volgendeVorm = v;
         } else {

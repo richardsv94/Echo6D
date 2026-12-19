@@ -54,6 +54,8 @@ MAGNEET_GAT = 6.2      # neodymium magneet 6 x 2 mm
 
 R_HALS = 56.0          # buitenstraal van de tandkransplaat (zichtbare 'hals' tussen lagen)
 R_LICHAAM_GAT = 47.5   # gat in de zichtbare lagen (ruimte voor planeten)
+R_MAGNEET = 51.0       # straal van magneet in onderste tandkrans en de hallsensor eronder
+LICHAAM_LAGEN = 2      # aantal zichtbare platen per laag (boven de tandkransplaat)
 R_MAX = 135.0          # grootste straal van een laag (past op 300 mm plaat)
 KERN_MIN = 58.0        # kleinste toegestane uitsteek in een silhouet
 AFRONDING = 1.5        # hoeken van de lagen afronden
@@ -72,6 +74,8 @@ MIN_AFSTAND_VORMEN = 6.0               # minimaal aantal asomwentelingen tussen 
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(HIER)
+UIT = PROJECT          # map voor snijbestanden, previews en onderdelen.md
+ONTWERP = 'silhouet'   # naam -> firmware/include/vormen_<naam>.h
 
 
 # ---------------------------------------------------------------------------
@@ -97,7 +101,7 @@ HAL_LAAG = next(l for l in LAGEN if l.p == HAL_P)
 HAL_PERIODE = HAL_LAAG.zr / HAL_LAAG.d                    # asomw. per laagomwenteling
 HAL_FASEN = HAL_LAAG.d // math.gcd(HAL_LAAG.d, HAL_LAAG.zr)
 VENSTER = HAL_LAAG.zr // math.gcd(HAL_LAAG.d, HAL_LAAG.zr)  # uniek herkenbaar bereik (asomw.)
-NIVEAU = 3 * PLAAT                                       # hoogte per laag
+NIVEAU = (1 + LICHAAM_LAGEN) * PLAAT                     # hoogte per laag
 # Binnen het venster mag elke magneetfase maar één keer voorkomen, ook als de
 # kalibratiepuls tot één laagperiode onder 0 ligt:
 VENSTER_MIN = 0.5
@@ -255,7 +259,7 @@ def maak_onderdelen(volgorde, vormen):
         krans = cirkel(R_HALS).difference(kgat)
         gr = voor_streep(R_HALS - 6, R_HALS - 1.5) + label(nr, 0, (R_HALS + laag.zr * MODULE / 2 + 2) / 2, 3.5)
         if k == 0:
-            krans = krans.difference(gat(*pol(51, 180), MAGNEET_GAT))
+            krans = krans.difference(gat(*pol(R_MAGNEET, 180), MAGNEET_GAT))
         r_vrij = laag.zr * MODULE / 2 - MODULE - 0.5
         delen.append(Deel(f"tandkrans {nr} ({laag.zr}T)", krans, gr, gat_vrij=r_vrij))
         # zichtbare lagen (2 stuks, de bovenste krijgt het label)
@@ -263,12 +267,19 @@ def maak_onderdelen(volgorde, vormen):
         gr_l = voor_streep(R_LICHAAM_GAT + 2, R_LICHAAM_GAT + 7) + label(nr, 8, -(R_LICHAAM_GAT + 6), 4.0)
         delen.append(Deel(f"laag {nr}", vorm, gr_l, aantal=2, gat_vrij=R_LICHAAM_GAT))
 
+    return delen + maak_vaste_onderdelen(len(volgorde), met_kap=True)
+
+
+def maak_vaste_onderdelen(n_lagen, met_kap=True):
+    """Onderdelen die niet van de vorm afhangen: vulschijven, ringen, voet, aandrijving."""
+    delen = []
+    staven = [pol(AS_AFSTAND, a) for a in PLANEET_HOEKEN]
     # kleine vaste en losse onderdelen
     vul = cirkel(10, 64).difference(gat(0, 0, AS_GAT))
-    delen.append(Deel("vulschijf R10", vul, aantal=2 * len(volgorde)))
+    delen.append(Deel("vulschijf R10", vul, aantal=LICHAAM_LAGEN * n_lagen))
     delen.append(Deel("vulschijf R6 (onderste)", cirkel(6, 48).difference(gat(0, 0, AS_GAT))))
     ring = cirkel(4.5, 48).difference(gat(0, 0, PLANEET_GAT))
-    delen.append(Deel("afstandsring staaf", ring, aantal=2 * 3 * len(volgorde)))
+    delen.append(Deel("afstandsring staaf", ring, aantal=LICHAAM_LAGEN * 3 * n_lagen))
 
     # aswiel en rondsel (elk 2 lagen dik)
     aswiel = G.uitwendig_tandwiel(ASWIEL_Z, MODULE).difference(gat(0, 0, AS_GAT))
@@ -290,8 +301,8 @@ def maak_onderdelen(volgorde, vormen):
     basis = cirkel(R_VOET, 240)
     gemeen = staaf_gaten + [gat(*motor, 8.0)]
     p1 = basis.difference(unary_union(gemeen + [gat(0, 0, 14.0),
-                                                  box(-51 - 2.6, -2.2, -51 + 2.6, 2.2)]))   # hall laag (TO-92)
-    p23_extra = [gat(0, 0, LAGER_GAT), gat(*pol(51, 180), 4.0)]
+                                                  box(-R_MAGNEET - 2.6, -2.2, -R_MAGNEET + 2.6, 2.2)]))   # hall laag (TO-92)
+    p23_extra = [gat(0, 0, LAGER_GAT), gat(*pol(R_MAGNEET, 180), 4.0)]
     p2 = basis.difference(unary_union(gemeen + p23_extra + moer_gaten))
     p3 = cirkel(R_VOET - PLAAT, 240).difference(unary_union(gemeen + p23_extra + bus_gaten +
                                                             [box(-42, -2.6, -21, 2.6)]))  # sleuf hall as
@@ -317,8 +328,9 @@ def maak_onderdelen(volgorde, vormen):
     delen.append(Deel("bodemplaat", bodem, label("BODEM", 0, 40, 6)))
 
     # topkap (2 lagen)
-    kap = cirkel(R_KAP, 120).difference(unary_union([gat(0, 0, LAGER_GAT)] + staaf_gaten))
-    delen.append(Deel("topkap", kap, voor_streep(R_KAP - 8, R_KAP - 2), aantal=2))
+    if met_kap:
+        kap = cirkel(R_KAP, 120).difference(unary_union([gat(0, 0, LAGER_GAT)] + staaf_gaten))
+        delen.append(Deel("topkap", kap, voor_streep(R_KAP - 8, R_KAP - 2), aantal=2))
     return delen
 
 
@@ -509,7 +521,7 @@ def testset(volgorde):
     for i in range(3):
         stukken.append((f"planeet test {i}", affinity.translate(pl, x0 + 15 + i * 22, y0 + 15), []))
     W, H = VELLEN
-    schrijf_svg(os.path.join(PROJECT, 'snijbestanden', 'testset.svg'),
+    schrijf_svg(os.path.join(UIT, 'snijbestanden', 'testset.svg'),
                 [s for s in stukken if not s[1].is_empty], W, H)
 
 
@@ -573,7 +585,7 @@ def previews(silh, volgorde, psis, vormen_np, vormen, animatie=True):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    uit = os.path.join(PROJECT, 'preview')
+    uit = os.path.join(UIT, 'preview')
     os.makedirs(uit, exist_ok=True)
 
     n = len(silh)
@@ -697,7 +709,7 @@ def mechaniek_preview(volgorde):
     a2.set_xlim(-140, 140); a2.set_ylim(-65, hoogte + 20); a2.set_aspect('equal')
     a2.set_xlabel("blauw = zon (draait met as) · groen = planeten (vaste staaf) · donker hout = tandkrans")
     fig.tight_layout()
-    fig.savefig(os.path.join(PROJECT, 'preview', 'mechaniek.png'), dpi=110)
+    fig.savefig(os.path.join(UIT, 'preview', 'mechaniek.png'), dpi=110)
     plt.close(fig)
 
 
@@ -725,7 +737,7 @@ def platen_preview(vellen):
         ax.set_xlim(0, VELLEN[0]); ax.set_ylim(VELLEN[1], 0); ax.set_aspect('equal')
         ax.set_title(f"plaat {i + 1:02d}", fontsize=9)
     fig.tight_layout()
-    fig.savefig(os.path.join(PROJECT, 'preview', 'platen.png'), dpi=80)
+    fig.savefig(os.path.join(UIT, 'preview', 'platen.png'), dpi=80)
     plt.close(fig)
 
 
@@ -733,7 +745,7 @@ def platen_preview(vellen):
 # Firmware-header en rapport
 # ---------------------------------------------------------------------------
 def schrijf_firmware(silh, psis):
-    pad = os.path.join(PROJECT, 'firmware', 'include', 'vormen.h')
+    pad = os.path.join(PROJECT, 'firmware', 'include', f'vormen_{ONTWERP}.h')
     namen = ", ".join(f'"{s["naam"]}"' for s in silh)
     waarden = ", ".join(f"{p:.5f}" for p in psis)
     tekst = f"""// GEGENEREERD door generator/ontwerp.py — niet met de hand aanpassen.
@@ -788,7 +800,7 @@ def schrijf_rapport(silh, volgorde, psis, fouten, delen, vellen):
         r.append(f"| {d.naam} | {d.aantal} |")
     r.append(f"\nTotaal {sum(d.aantal for d in delen)} onderdelen op **{len(vellen)} platen** van "
              f"{VELLEN[0]} x {VELLEN[1]} mm ({PLAAT:g} mm dik). Kerfcompensatie: {KERF} mm.\n")
-    with open(os.path.join(PROJECT, 'onderdelen.md'), 'w') as f:
+    with open(os.path.join(UIT, 'onderdelen.md'), 'w') as f:
         f.write("\n".join(r))
 
 
@@ -824,13 +836,13 @@ def main():
 
     print("Onderdelen maken (tandwielen genereren duurt even)...", flush=True)
     delen = maak_onderdelen(volgorde, vormen)
-    os.makedirs(os.path.join(PROJECT, 'snijbestanden'), exist_ok=True)
-    for oud in os.listdir(os.path.join(PROJECT, 'snijbestanden')):
+    os.makedirs(os.path.join(UIT, 'snijbestanden'), exist_ok=True)
+    for oud in os.listdir(os.path.join(UIT, 'snijbestanden')):
         if oud.startswith('plaat_'):
-            os.remove(os.path.join(PROJECT, 'snijbestanden', oud))
+            os.remove(os.path.join(UIT, 'snijbestanden', oud))
     vellen = nest(delen)
     for i, vel in enumerate(vellen):
-        schrijf_svg(os.path.join(PROJECT, 'snijbestanden', f'plaat_{i + 1:02d}.svg'), vel['stukken'], *VELLEN)
+        schrijf_svg(os.path.join(UIT, 'snijbestanden', f'plaat_{i + 1:02d}.svg'), vel['stukken'], *VELLEN)
     testset(volgorde)
     print(f"  {len(vellen)} platen geschreven")
 

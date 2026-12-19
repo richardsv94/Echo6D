@@ -96,7 +96,10 @@ silhouet-wisselaar/
 ├── generator/
 │   ├── ontwerp.py            maakt snijbestanden, previews en firmware-instellingen
 │   ├── geometrie.py          tandwielen, laagvormen, graveerletters
-│   └── silhouetten.json      HIER pas je de silhouetten aan
+│   ├── silhouetten.json      HIER pas je de silhouetten aan
+│   ├── hoofd.py              3D-model van het Kafka-hoofd (en STL-inlezer)
+│   └── hoofd_ontwerp.py      maakt de variant kafka-hoofd/
+├── kafka-hoofd/              tweede ontwerp: draaiend hoofd, zie kafka-hoofd/README.md
 ├── snijbestanden/
 │   ├── testset.svg           EERST snijden: pastest, kerfblok, één tandwielset
 │   └── plaat_01..NN.svg      alle onderdelen, genest op 300 × 300 mm
@@ -104,7 +107,9 @@ silhouet-wisselaar/
 └── firmware/                 PlatformIO-project voor de ESP32
     ├── platformio.ini
     ├── include/instellingen.h   WiFi, pinnen, snelheden, nachtrust
-    ├── include/vormen.h         gegenereerd: asstanden van de silhouetten
+    ├── include/vormen.h         kiest het ontwerp (silhouet of kafka)
+    ├── include/vormen_silhouet.h  gegenereerd: asstanden van de silhouetten
+    ├── include/vormen_kafka.h     gegenereerd door hoofd_ontwerp.py
     ├── include/webpagina.h      bedieningspagina
     └── src/main.cpp
 ```
@@ -195,7 +200,7 @@ Daarna: **topkap** (2 lagen gelijmd, lager erin gedrukt) over de staven en de dr
 ### 7.4 Eerste keer aanzetten
 
 1. Vul `firmware/include/instellingen.h` in (WiFi-naam en -wachtwoord).
-2. Upload: `cd firmware && pio run -e esp32dev -t upload` (of `-e esp32c3`).
+2. Upload: `cd firmware && pio run -e esp32dev -t upload` (of `-e esp32c3`). Voor het Kafka-hoofd: `-e esp32dev-kafka` / `-e esp32c3-kafka`.
 3. Open `http://silhouet.local` (of het IP-adres uit de seriële monitor). Zonder WiFi start het object een eigen netwerk **"Silhouet"** (wachtwoord `silhouet123`) op `http://192.168.4.1`.
 4. Controleer of alle voorkant-streepjes nog naar voren wijzen. Gebruik zo nodig *bijdraaien*. Druk dan op **Kalibreren**. De ESP32 draait een stukje terug, zoekt beide magneten en onthoudt hun stand.
 5. Kies een silhouet. Klopt het niet en draait alles de verkeerde kant op? Zet `RICHTING_OMKEREN` op `true`, upload opnieuw en kalibreer opnieuw (in de montagestand).
@@ -220,7 +225,7 @@ pip install numpy shapely scipy matplotlib pillow
 python3 ontwerp.py          # ca. 5 minuten; --snel slaat de animatie over
 ```
 
-Dit vernieuwt de snijbestanden, de previews, `onderdelen.md` en `firmware/include/vormen.h`. **Let op:** nieuwe silhouetten betekenen nieuwe vormen voor de lagen (en vaak een andere volgorde). Snij dus alle zichtbare lagen en tandkransen opnieuw en upload de firmware opnieuw.
+Dit vernieuwt de snijbestanden, de previews, `onderdelen.md` en `firmware/include/vormen_silhouet.h`. **Let op:** nieuwe silhouetten betekenen nieuwe vormen voor de lagen (en vaak een andere volgorde). Snij dus alle zichtbare lagen en tandkransen opnieuw en upload de firmware opnieuw.
 
 Tip: het silhouet klopt maar vanuit **één richting** (de voorkant). Zet het object daarom tegen een muur, of nog mooier: zet er een spotje op 1,5 m of meer achter of opzij. De **schaduw** op de muur wisselt dan van vorm, terwijl het object zelf chaos blijft.
 
